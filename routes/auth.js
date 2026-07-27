@@ -385,13 +385,38 @@ router.post("/forgot-password", forgotPasswordLimiter, requestPasswordReset);
  * /reset-password:
  *   get:
  *     summary: GET request for /reset-password
- *     description: Renders the password reset page.
+ *     description: Renders the password reset page. Validates token before rendering.
  *     responses:
  *       200:
  *         description: Successful response
+ *       400:
+ *         description: Invalid or expired token
  */
-router.get("/reset-password", (req, res) => {
-    res.render("reset-password", { token: req.query.token, error: null });
+router.get("/reset-password", async (req, res) => {
+    const token = req.query.token;
+    if (!token) {
+        return res.render("reset-password", { token: null, error: "Invalid or missing reset link." });
+    }
+
+    try {
+        await connectDB();
+        const PasswordResetToken = require('../model/passwordResetToken');
+        const resetTokenDoc = await PasswordResetToken.findOne({ token });
+
+        if (!resetTokenDoc) {
+            return res.render("reset-password", { token: null, error: "Invalid or expired reset link. Please request a new one." });
+        }
+        if (resetTokenDoc.used) {
+            return res.render("reset-password", { token: null, error: "This reset link has already been used. Please request a new one." });
+        }
+        if (resetTokenDoc.expiresAt < new Date()) {
+            return res.render("reset-password", { token: null, error: "This reset link has expired. Please request a new one." });
+        }
+    } catch (err) {
+        return res.render("reset-password", { token: null, error: "An error occurred. Please try again." });
+    }
+
+    res.render("reset-password", { token, error: null });
 });
 
 /**

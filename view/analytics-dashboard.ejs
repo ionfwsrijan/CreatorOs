@@ -13,6 +13,27 @@
                         <h1>Analytics Overview</h1>
                         <p>Track your audience growth and content performance.</p>
                     </div>
+                    <% if (typeof creators !== 'undefined' && creators.length > 1) { %>
+                    <div>
+                        <select id="accountSelector" class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--white); padding:0.5rem; font-family:'Space Grotesk', monospace; font-size:0.9rem;">
+                            <% creators.forEach(creator => { %>
+                                <option value="<%= creator._id %>" <%= creator._id.toString() === selectedCreatorId ? 'selected' : '' %>>
+                                    <%= creator.username %> (<%= creator.platform %>)
+                                </option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <% } %>
+                    <% if (typeof selectedCreatorId !== 'undefined' && selectedCreatorId) { %>
+                    <div style="display:flex; gap:0.5rem;">
+                        <a href="/api/analytics/<%= selectedCreatorId %>/export?format=csv" class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--white); padding:0.5rem 1rem; font-family:'Space Grotesk', monospace; font-size:0.85rem; text-decoration:none; color:var(--black); display:inline-flex; align-items:center; gap:0.35rem;">
+                            Export CSV
+                        </a>
+                        <a href="/api/analytics/<%= selectedCreatorId %>/export?format=pdf" class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--white); padding:0.5rem 1rem; font-family:'Space Grotesk', monospace; font-size:0.85rem; text-decoration:none; color:var(--black); display:inline-flex; align-items:center; gap:0.35rem;">
+                            Export PDF
+                        </a>
+                    </div>
+                    <% } %>
                 </div>
 
                 <!-- Stats Grid -->
@@ -205,6 +226,17 @@
                         y: { grid: { color: chartGrid, drawBorder: false } }
                     }
                 }
+            });
+        }
+    </script>
+    <script>
+        const accountSelector = document.getElementById('accountSelector');
+        if (accountSelector) {
+            accountSelector.addEventListener('change', function() {
+                const creatorId = this.value;
+                const url = new URL(window.location);
+                url.searchParams.set('creatorId', creatorId);
+                window.location.href = url.toString();
             });
         }
     </script>
